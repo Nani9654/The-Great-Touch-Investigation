@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Great Touch Investigation™</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas%20Neue&family=Caveat:wght@400;700&family=Space%20Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --color-1: #5a5a5a;
+    --color-1-light: #8a8a8a;
+    --color-2: #d4a96a;
+    --color-2-light: #f0e6d3;
+    --color-3: #ff6b6b;
+    --color-3-dark: #c0392b;
+    --bg: #0f0e0d;
+    --cream: #f5f0e8;
+    --yellow: #ffd93d;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    font-family: 'Space Mono', monospace;
+    color: var(--cream);
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  .progress {
+    position: fixed; top: 0; left: 0;
+    width: 0%; height: 3px;
+    background: linear-gradient(90deg, var(--color-1-light), var(--color-2), var(--color-3));
+    z-index: 100; transition: width 0.1s;
+    display: block;
+  }
+
+  .nav-dots {
+    position: fixed; right: 1.5rem; top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column; gap: 0.75rem; z-index: 100;
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    border: none; cursor: pointer; transition: all 0.3s;
+  }
+  .dot.active { background: var(--yellow); transform: scale(1.4); }
+  @media (max-width: 600px) { .nav-dots { display: none; } }
+
+  .particles {
+    position: fixed; inset: 0;
+    pointer-events: none; z-index: 0; overflow: hidden;
+  }
+  .particle {
+    position: absolute; border-radius: 50%; opacity: 0;
+    animation: float var(--dur) var(--delay) ease-in-out infinite;
+  }
+
+  .slide {
+    min-height: 100vh; display: grid; place-items: center;
+    padding: 4rem 2rem; position: relative; overflow: hidden;
+  }
+  .slide-inner { max-width: 900px; width: 100%; }
+
+  .hero {
+    flex-direction: column; text-align: center;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .hero::before {
+    content: ''; position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(90,90,90,0.3) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 30%, rgba(255,107,107,0.15) 0%, transparent 50%),
+      radial-gradient(ellipse at 60% 80%, rgba(212,169,106,0.2) 0%, transparent 40%);
+    pointer-events: none;
+  }
+  .hero-eyebrow {
+    font-size: 0.75rem; letter-spacing: 0.4em;
+    text-transform: uppercase; color: var(--yellow);
+    margin-bottom: 1.5rem; animation: fadeDown 0.8s ease both;
+  }
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(4rem, 12vw, 10rem);
+    line-height: 0.9; letter-spacing: 0.02em;
+    animation: fadeDown 0.8s 0.15s ease both;
+  }
+  .hero-title .line-1 { color: var(--color-1-light); display: block; }
+  .hero-title .line-2 { color: var(--color-2); display: block; }
+  .hero-title .line-3 { color: var(--color-3); display: block; }
+  .hero-sub {
+    font-family: 'Caveat', cursive;
+    font-size: clamp(1.2rem, 3vw, 1.8rem);
+    color: rgba(245,240,232,0.6);
+    max-width: 600px; margin-top: 1.5rem; line-height: 1.5;
+    animation: fadeDown 0.8s 0.3s ease both;
+  }
+  .scroll-cta {
+    margin-top: 3rem;
+    animation: fadeDown 0.8s 0.5s ease both, bounce 2s 1.5s ease-in-out infinite;
+    font-size: 0.7rem; letter-spacing: 0.3em;
+    text-transform: uppercase; color: rgba(245,240,232,0.4);
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+  }
+  .scroll-cta::after { content: '↓'; font-size: 1.5rem; }
+
+  .bg-1 { background: linear-gradient(135deg, #1a1a1a, #2d2d2d, #1a1a1a); }
+  .bg-2 { background: linear-gradient(135deg, #1a160f, #2a200f, #1a160f); }
+  .bg-3 { background: linear-gradient(135deg, #1a0a0a, #2a1010, #1a0a0a); }
+  .bg-2::before, .bg-3::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+  }
+  .bg-2::before { background: radial-gradient(ellipse at center, rgba(212,169,106,0.08) 0%, transparent 70%); }
+  .bg-3::before { background: radial-gradient(ellipse at center, rgba(255,107,107,0.08) 0%, transparent 70%); }
+
+  .card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 2px; padding: 3rem;
+    position: relative; backdrop-filter: blur(4px);
+    opacity: 0; transform: translateY(40px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .card.visible { opacity: 1; transform: translateY(0); }
+  @media (max-width: 600px) { .card { padding: 2rem 1.5rem; } }
+
+  .card-number {
+    position: absolute; top: -1rem; left: 3rem;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem; letter-spacing: 0.3em;
+    padding: 0.2rem 0.8rem;
+  }
+  .theme-1 .card-number { background: var(--color-1); color: white; }
+  .theme-2 .card-number { background: var(--color-2); color: #1a0a00; }
+  .theme-3 .card-number { background: var(--color-3); color: white; }
+
+  .card-emoji {
+    font-size: clamp(4rem, 10vw, 7rem);
+    display: block; margin-bottom: 1rem;
+    animation: wiggle 3s ease-in-out infinite;
+  }
+  .card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 8vw, 6rem);
+    line-height: 1; margin-bottom: 1rem; letter-spacing: 0.03em;
+  }
+  .theme-1 .card-title { color: var(--color-1-light); }
+  .theme-2 .card-title { color: var(--color-2); }
+  .theme-3 .card-title { color: var(--color-3); }
+
+  .card-tagline {
+    font-family: 'Caveat', cursive;
+    font-size: clamp(1.3rem, 3vw, 1.7rem);
+    color: rgba(245,240,232,0.7);
+    margin-bottom: 2rem; line-height: 1.5;
+  }
+
+  .rating-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1rem; margin-bottom: 2rem;
+  }
+  @media (max-width: 600px) { .rating-row { grid-template-columns: 1fr 1fr; } }
+
+  .rating-item { display: flex; flex-direction: column; gap: 0.3rem; }
+  .rating-label {
+    font-size: 0.65rem; letter-spacing: 0.2em;
+    text-transform: uppercase; color: rgba(245,240,232,0.4);
+  }
+  .rating-bar {
+    height: 6px; background: rgba(255,255,255,0.1);
+    border-radius: 3px; overflow: hidden;
+  }
+  .rating-fill {
+    height: 100%; border-radius: 3px; width: 0;
+    transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .theme-1 .rating-fill { background: linear-gradient(90deg, var(--color-1), var(--color-1-light)); }
+  .theme-2 .rating-fill { background: linear-gradient(90deg, var(--color-2), var(--color-2-light)); }
+  .theme-3 .rating-fill { background: linear-gradient(90deg, var(--color-3-dark), var(--color-3)); }
+
+  .rating-value {
+    font-size: 0.75rem; color: rgba(245,240,232,0.5); font-style: italic;
+  }
+
+  .verdict {
+    border-top: 1px solid rgba(255,255,255,0.08);
+    padding-top: 1.5rem;
+    display: flex; align-items: flex-start; gap: 1rem;
+  }
+  .verdict-label {
+    font-size: 0.65rem; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--yellow);
+    white-space: nowrap; padding-top: 0.15rem;
+  }
+  .verdict-text {
+    font-family: 'Caveat', cursive;
+    font-size: 1.2rem; line-height: 1.5;
+    color: rgba(245,240,232,0.85);
+  }
+
+  .slide-compare { background: var(--bg); }
+  .compare-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    text-align: center; margin-bottom: 0.5rem; color: var(--yellow);
+  }
+  .compare-sub {
+    font-family: 'Caveat', cursive; font-size: 1.2rem;
+    text-align: center; color: rgba(245,240,232,0.5); margin-bottom: 3rem;
+  }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: clamp(0.75rem, 2vw, 0.9rem); }
+  th {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(0.9rem, 2.5vw, 1.2rem);
+    letter-spacing: 0.1em; padding: 1rem 1.2rem;
+    text-align: left; border-bottom: 2px solid rgba(255,255,255,0.15);
+  }
+  th:nth-child(2) { color: var(--color-1-light); }
+  th:nth-child(3) { color: var(--color-2); }
+  th:nth-child(4) { color: var(--color-3); }
+  td {
+    padding: 0.9rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    vertical-align: top; line-height: 1.4;
+    color: rgba(245,240,232,0.75);
+    font-family: 'Caveat', cursive; font-size: 1.05rem;
+  }
+  td:first-child {
+    font-family: 'Space Mono', monospace; font-size: 0.75rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: rgba(245,240,232,0.4);
+  }
+  tr:hover td { background: rgba(255,255,255,0.03); }
+  @media (max-width: 600px) { td, th { padding: 0.7rem 0.6rem; } }
+
+  .slide-final {
+    background: linear-gradient(135deg, #0f0e0d 0%, #1a1208 100%);
+    text-align: center;
+  }
+  .final-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 9vw, 7rem);
+    line-height: 0.95; margin-bottom: 1.5rem;
+  }
+  .final-title em { font-style: normal; color: var(--yellow); }
+  .final-body {
+    font-family: 'Caveat', cursive;
+    font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+    color: rgba(245,240,232,0.65);
+    max-width: 600px; margin: 0 auto 2.5rem; line-height: 1.6;
+  }
+  .disclaimer {
+    font-size: 0.65rem; letter-spacing: 0.15em;
+    color: rgba(245,240,232,0.2); text-transform: uppercase;
+    max-width: 500px; margin: 0 auto; line-height: 1.8;
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(8px); }
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(-3deg) scale(1); }
+    50% { transform: rotate(3deg) scale(1.05); }
+  }
+  @keyframes float {
+    0% { opacity: 0; transform: translateY(100vh) scale(0); }
+    10% { opacity: 0.6; }
+    90% { opacity: 0.3; }
+    100% { opacity: 0; transform: translateY(-10vh) scale(1); }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<nav class="nav-dots" id="navDots">
+  <button class="dot active" data-section="0" aria-label="Hero"></button>
+  <button class="dot" data-section="1" aria-label="THE ROCK"></button>
+  <button class="dot" data-section="2" aria-label="THE FEATHER"></button>
+  <button class="dot" data-section="3" aria-label="MY HANDS"></button>
+  <button class="dot" data-section="4" aria-label="(extra) YOUR HANDS"></button>
+  <button class="dot" data-section="5" aria-label="Compare"></button>
+</nav>
+
+<div class="particles" id="particles"></div>
+
+<section class="slide hero" data-section="0">
+  <p class="hero-eyebrow">A Highly Scientific Study™ · 2024</p>
+  <h1 class="hero-title">
+    <span class="line-1">ROCK</span>
+    <span class="line-2">FEATHER</span>
+    <span class="line-3">HANDS</span>
+  </h1>
+  <p class="hero-sub">An extremely rigorous investigation into what happens when three very different things touch my body. Methodology: vibes only.</p>
+  <div class="scroll-cta">Scroll to suffer</div>
+</section>
+
+
+<section class="slide bg-1 theme-1" data-section="1">
+  <div class="slide-inner">
+    <div class="card">
+      <span class="card-number">01 / 04</span>
+      <span class="card-emoji">🪨</span>
+      <h2 class="card-title">THE ROCK</h2>
+      <p class="card-tagline">&quot;Unyielding. Unfeeling. Absolutely no notes. Just vibing there, being a rock.&quot;</p>
+      <div class="rating-row">
+        <div class="rating-item">
+          <span class="rating-label">Softness</span>
+          <div class="rating-bar"><div class="rating-fill" data-w="4%"></div></div>
+          <span class="rating-value">Negative, actually</span>
+        </div>
+        <div class="rating-item">
+          <span class="rating-label">Warmth</span>
+          <div class="rating-bar"><div class="rating-fill" data-w="15%"></div></div>
+          <span class="rating-value">Suspiciously cold</span>
+        </div>
+        <div class="rating-item">
+          <span class="rating-label">Personality</span>
+          <div class="rating-bar"><div class="rating-fill" data-w="8%"></div></div>
+          <span class="rating-value">Stoic king</span>
+        </div>
+        <div class="rating-item">
+          <span class="rating-label">Would hug again?</span>
+          <div class="rating-bar"><div class="rating-fill" data-w="20%"></div></div>
+          <span class="rating-value">Only out of spite</span>
+        </div>
+      </div>
+      <div class="verdict">
+        <span class="verdict-label">verdict →</span>
+        <p class="verdict-text">Touching a rock is the physical equivalent of a firm handshake from someone who does not care that you exist. It doesn't apologize for being hard. It has been hard for 300 million years (me fr) and it's not about to change for me or you. Respect, honestly.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide bg-2 theme-2" data-section="2">
+  <div class="slide-inner">
+    <div class="card">
+      <span class="card-number">02 / 04</span>
+      <span class="card-emoji">🪶</span>
+      <h2 class="card-title">THE FEATHER</h2>
+      <p class="card-tagline">&quot;Barely there. Suspicious. Is it even touching me? Is anything real? Philosophers hate this.&quot;</p>
+      <div class="rating-row">
+        <div class="rating-item">
+          <span class="rating-label">Softness</span>
+          <div class="rating-bar"><div class="rating-fill" data-w="97%"></div></div>
+          <span class="rating-value">Annoyingly soft</span>
+        </div>
+        <div class="rating-item">
+          <span class="rating-label">Warmth</span>
+          <div class="rating-bar"><div class="rating-fill" data-w="50%"></div></div>
+          <span class="rating-value">Neutral. Suspicious.</span>
+        </div>
+        <div class="rating-item">
+          <span class="rating-label">Ticklishness</span>
+          <div class="rating-bar"><div class="rating-fill" data-w="99%"></div></div>
+          <span class="rating-value">MAXIMUM THREAT</span>
+        </div>
+        <div class="rating-item">
+          <span class="rating-label">Would hug again?</span>
+          <div class="rating-bar"><div class="rating-fill" data-w="60%"></div></div>
+          <span class="rating-value">Nervously, yes</span>
+        </div>
+      </div>
+      <div class="verdict">
+        <span class="verdict-label">verdict →</span>
+        <p class="verdict-text">A feather touching your skin is like receiving an email that says &quot;just checking in :)&quot; — you didn't ask for this, you don't know how to respond, and somehow it's tickling parts of you that you forgot existed. Chaos in a soft package.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide bg-3 theme-3" data-section="3">
+  <div class="slide-inner">
+    <div class="card">
+      <span class="card-number">03 / 04</span>
+      <span class="card-emoji">🤲</span>
+      <h2 class="card-title">MY HANDS</h2>
+      <p class="card-tagline">&quot;Familiar. Warm. They've been with you this whole time and you never once properly thanked them.&quot;</p>
+      <div class="rating-row">
+        <div class="rating-item">
+          <span class="rating-label">Softness</span>
+          <div class="rating-bar"><div class="rating-fill" data-w="65%"></div></div>
+          <span class="rating-value">Depends on hydration</span>
+        </div>
+        <div class="rating-item">
+          <span class="rating-label">Warmth</span>
+          <div class="rating-bar"><div class="rating-fill" data-w="78%"></div></div>
+          <span class="rating-value">Comforting, mostly</span>
+        </div>
+        <div class="rating-item">
+          <span class="rating-label">Existential weight</span>
+          <div class="rating-bar"><div class="rating-fill" data-w="90%"></div></div>
+          <span class="rating-value">Heavy</span>
+        </div>
+        <div class="rating-item">
+          <span class="rating-label">Would hug again?</span>
+          <div class="rating-bar"><div class="rating-fill" data-w="100%"></div></div>
+          <span class="rating-value">Every day, whether I like it or not</span>
+        </div>
+      </div>
+      <div class="verdict">
+        <span class="verdict-label">verdict →</span>
+        <p class="verdict-text">Your own hands touching your body is simultaneously the most normal and most philosophically disturbing thing you can do. You are touching yourself with yourself. The toucher IS the touchee. Descartes could never. Also note to self, please moisturize.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide bg-3 theme-3" data-section="4">
+  <div class="slide-inner">
+    <div class="card">
+      <span class="card-number">04 / 04</span>
+      <span class="card-emoji">🤲</span>
+      <h2 class="card-title">(extra) YOUR HANDS</h2>
+      <p class="card-tagline">Yes, yours, Vishnu's Hands</p>
+      <div class="rating-row">
+        <div class="rating-item">
+          <span class="rating-label">softness</span>
+          <div class="rating-bar"><div class="rating-fill" data-w="100%"></div></div>
+          <span class="rating-value">Can only be compared with the feather but I'm biased.</span>
+        </div>
+        <div class="rating-item">
+          <span class="rating-label">warmth</span>
+          <div class="rating-bar"><div class="rating-fill" data-w="100%"></div></div>
+          <span class="rating-value">With the extension of your hands to your arms..... spoon me.</span>
+        </div>
+        <div class="rating-item">
+          <span class="rating-label">Existential weight</span>
+          <div class="rating-bar"><div class="rating-fill" data-w="10%"></div></div>
+          <span class="rating-value">Capable of removing heavy burden by a single touch</span>
+        </div>
+        <div class="rating-item">
+          <span class="rating-label">Would hug again?</span>
+          <div class="rating-bar"><div class="rating-fill" data-w="100%"></div></div>
+          <span class="rating-value">My slider stops at 100% but we both know that's not even close to enough</span>
+        </div>
+      </div>
+      <div class="verdict">
+        <span class="verdict-label">verdict →</span>
+        <p class="verdict-text">As the popular saying from an English dubbed anime named &quot;Ghost Stories&quot; go &quot;TOUCH ME HARDER&quot;. (This is real btw)</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide slide-compare" data-section="5">
+  <div class="slide-inner">
+    <h2 class="compare-title">The Official Ranking Table</h2>
+    <p class="compare-sub">(peer-reviewed by absolutely no one)</p>
+    <div class="card" style="opacity:1;transform:none;padding:2rem 1rem;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>🪨 Rock</th><th>🪶 Feather</th><th>🤲 Hands</th>
+            </tr>
+          </thead>
+          <tbody>
+          <tr><td>First reaction</td><td>&quot;ow&quot;</td><td>&quot;hehe stop&quot;</td><td>&quot;oh, me&quot;</td></tr>
+          <tr><td>Second reaction</td><td>&quot;...respect&quot;</td><td>&quot;please no&quot;</td><td>existential staring</td></tr>
+          <tr><td>Medical outcome</td><td>possible bruise</td><td>tickle trauma</td><td>mild philosophy</td></tr>
+          <tr><td>Would recommend?</td><td>to enemies</td><td>to enemies</td><td>yes, especially to you, absolute yes</td></tr>
+          <tr><td>Emotional response</td><td>stoic acceptance</td><td>uncontrollable laughter</td><td>a quiet knowing</td></tr>
+          <tr><td>Temperature vibe</td><td>cold and judgy</td><td>whatever the air is</td><td>warm, suspiciously so</td></tr>
+          <tr><td>Overall 10-point rating</td><td>3/10 but iconic</td><td>7/10 chaotic neutral</td><td>10/10 no choice</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide slide-final" data-section="6">
+  <div class="slide-inner" style="text-align:center">
+    <h2 class="final-title">In <em>conclusion</em>,touch is weird. AND i touched myself a lot to find that out</h2>
+    <p class="final-body">
+      Whether it's the cold indifference of a rock, the chaotic menace of a feather, or the strange familiarity of your own two hands — every touch tells a story. And that story is: your nervous system is doing its absolute best out there.
+      <br><br>
+      🪨 Hard pass &nbsp;&nbsp; 🪶 Soft chaos &nbsp;&nbsp; 🤲 No escape
+    </p>
+    <p class="disclaimer">This study was conducted with zero scientific rigor, maximum comedic intent, and one person who really thought about their hands for too long. No rocks, feathers, or hands were harmed in the making of this presentation. Results may vary. Do not cite this in your thesis. AND most Importantly Happy Birthday Vishnu. I LOVE YOU!!!!!</p>
+  </div>
+</section>
+
+<script>
+  const progress = document.getElementById('progress');
+  window.addEventListener('scroll', () => {
+    const pct = window.scrollY / (document.body.scrollHeight - window.innerHeight) * 100;
+    progress.style.width = pct + '%';
+  });
+
+  const sections = document.querySelectorAll('[data-section]');
+  const dots = document.querySelectorAll('.dot');
+
+  const dotObserver = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const idx = e.target.dataset.section;
+        dots.forEach(d => d.classList.toggle('active', d.dataset.section === idx));
+      }
+    });
+  }, { threshold: 0.5 });
+
+  sections.forEach(s => dotObserver.observe(s));
+  dots.forEach(dot => {
+    dot.addEventListener('click', () => {
+      sections[+dot.dataset.section].scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
+  const cardObserver = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        e.target.querySelectorAll('.rating-fill').forEach(bar => {
+          bar.style.width = bar.dataset.w;
+        });
+      }
+    });
+  }, { threshold: 0.3 });
+
+  document.querySelectorAll('.card').forEach(c => cardObserver.observe(c));
+
+  const emojis = ["🪨","🪶","🤲","✨","💫","🔬"];
+  const particlesEl = document.getElementById('particles');
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    p.style.cssText = `
+      left: ${Math.random() * 100}%;
+      font-size: ${1 + Math.random() * 2}rem;
+      --dur: ${6 + Math.random() * 10}s;
+      --delay: ${Math.random() * 8}s;
+      filter: opacity(0.3);
+    `;
+    particlesEl.appendChild(p);
+  }
+</script>
+</body>
+</html>
